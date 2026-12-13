@@ -1,0 +1,35 @@
+# ---------------- Python ----------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# ---------------- 构建与分发产物 ----------------
+build/
+dist/
+release/
+output/
+*.log
+
+# ---------------- Keep 直传运行期数据 ----------------
+# 这些文件包含登录态（Authorization JWT）、设备指纹与上传去重记录，
+# 属于个人凭据，任何情况下都不要提交。
+config/keep/real_headers.json
+config/keep/uploaded.csv
+config/keep/device_id.txt
+config/keep/*.json
+
+# ---------------- 第三方二进制 ----------------
+# adb（platform-tools）为 Google 分发的第三方二进制，随 Release 压缩包分发，
+# 源码仓库不内置。源码运行时请自备 adb 并加入 PATH，或放到 platform-tools/ 目录。
+platform-tools/
+
+# ---------------- 编辑器 / 系统 ----------------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

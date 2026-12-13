@@ -1,0 +1,63 @@
+﻿/* Existing map engines inside the approved workspace. */
+:root { --accent: var(--blue); }
+.map-host, #preview-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-host { background: #edf1ef; font-family: var(--sans); }
+.map-stage { isolation: isolate; }
+.map-controls, .canvas-tip, .zoom-controls { z-index: 1000; }
+.map-search { position: relative; }
+.map-search .field { width: 164px; }
+.search-results { position: absolute; z-index: 1100; top: 100%; left: 0; right: 0; list-style: none; margin: 4px 0 0; padding: 4px; max-height: 280px; overflow: auto; background: #fff; border: 1px solid var(--line); box-shadow: 0 4px 12px #0001; }
+.search-results li { padding: 8px; cursor: pointer; }
+.search-results li:hover { background: var(--blue-soft); }
+.poi-name { font-size: 12px; }
+.poi-addr, .poi-empty { font-size: 11px; color: var(--muted); }
+.map-loading { position: absolute; inset: 0; z-index: 1001; display: grid; place-items: center; background: #f5f6f8df; color: var(--secondary); font-size: 12px; }
+.leaflet-container { font-family: var(--sans); }
+.leaflet-control-attribution { font-size: 10px !important; }
+#preview-map svg { width: revert; height: revert; }
+#preview-map { cursor: pointer; outline-offset: -3px; }
+#preview-map.leaflet-drag-target { cursor: grabbing; }
+.preview-controls { top: 12px; bottom: auto; }
+.preview-controls button { width: 30px; height: 30px; }
+.preview-controls .icon { width: 17px; height: 17px; }
+.preview-controls button:disabled { color: var(--muted); background: var(--soft); }
+.watch-progress { flex: 0 1 360px; min-width: 140px; margin-left: auto; }
+.watch-progress .row { gap: 12px; font-size: 11px; line-height: 1.4; color: var(--muted); }
+.watch-progress progress { appearance: none; display: block; width: 100%; height: 6px; margin-top: 4px; border: 0; background: var(--line); accent-color: var(--blue); }
+.watch-progress progress::-webkit-progress-bar { background: var(--line); }
+.watch-progress progress::-webkit-progress-value { background: var(--blue); }
+.watch-progress progress::-moz-progress-bar { background: var(--blue); }
+.watch-progress.is-stale progress { opacity: .45; }
+@media (max-width: 760px) { .watch-progress { order: 1; flex-basis: 100%; } }
+.vertex-marker { width: 12px; height: 12px; background: transparent; border: 0; }
+.vertex-marker::after { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: #fff; border: 1.2px solid var(--blue); }
+.select-mode .midpoint-handle { visibility: hidden; }
+.midpoint-handle { opacity: .45; }
+.draw-mode .map-host, .select-mode .map-host { cursor: crosshair; }
+.erase-mode .vertex-marker { cursor: crosshair; }
+.erase-mode .vertex-marker:hover::after { background: var(--red); }
+.selection-layer { position: absolute; inset: 0; z-index: 660; display: none; overflow: hidden; }
+.selection-layer.is-active { display: block; }
+.selection-layer.is-hidden { opacity: 0; }
+.selection-svg { display: block; touch-action: none; cursor: crosshair; }
+.selection-frame, .selection-marquee { fill: #3b5bd708; stroke: var(--blue); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.selection-frame { cursor: move; }
+.selection-marquee { stroke-dasharray: 4 3; pointer-events: none; }
+.selection-node { fill: var(--blue); stroke: #fff; stroke-width: 1; pointer-events: none; }
+.shape-handle, .shape-handle-rot { fill: #fff; stroke: var(--blue); stroke-width: 1.5; pointer-events: auto; }
+.shape-handle-rot { cursor: grab; }
+.shape-rot-line { stroke: var(--blue); stroke-width: 1; pointer-events: none; }
+.selection-handle[data-disabled=true] { opacity: .35; }
+.shape-background { position: absolute; inset: 0; pointer-events: none; z-index: 650; }
+.shape-background svg { width: 100%; height: 100%; overflow: visible; }
+.shape-background path { fill: none; stroke: #657080; stroke-width: 2; opacity: .55; }
+.editor-library { overflow: auto; scrollbar-width: thin; }
+#track-library { max-height: 192px; overflow: auto; scrollbar-width: thin; }
+.track-row { flex: none; }
+.track-row strong { overflow-wrap: anywhere; }
+.generation-options { display: grid; gap: 8px; }
+.generation-options label { display: flex; align-items: center; gap: 6px; color: var(--secondary); font-size: 12px; }
+.generation-options input { accent-color: var(--blue); }
+#template-dialog .field-label { margin-top: 16px; }
+@media (min-width: 1700px) { .route-stage { min-height: 120px; } }
+@media (max-width: 760px) { .map-search .field { width: 100%; } #track-library { max-height: 96px; } .map-search { max-width: 240px; } #page-watch > .viewbar { min-height: 45px; } }

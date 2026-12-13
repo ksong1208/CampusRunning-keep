@@ -1,0 +1,88 @@
+{
+  "id": "campus_default",
+  "name": "默认操场轨迹",
+  "description": "校园主操场跑道，约400米一圈",
+  "base_coordinates": [
+    {
+      "longitude": 106.659176,
+      "latitude": 26.451307
+    },
+    {
+      "longitude": 106.659054,
+      "latitude": 26.451613
+    },
+    {
+      "longitude": 106.659002,
+      "latitude": 26.451798
+    },
+    {
+      "longitude": 106.658946,
+      "latitude": 26.451998
+    },
+    {
+      "longitude": 106.65891639149515,
+      "latitude": 26.452180879961013
+    },
+    {
+      "longitude": 106.658977,
+      "latitude": 26.45231
+    },
+    {
+      "longitude": 106.659143,
+      "latitude": 26.452432
+    },
+    {
+      "longitude": 106.659364,
+      "latitude": 26.452442
+    },
+    {
+      "longitude": 106.65954280861615,
+      "latitude": 26.45237328086079
+    },
+    {
+      "longitude": 106.6596,
+      "latitude": 26.452271
+    },
+    {
+      "longitude": 106.659636,
+      "latitude": 26.452156
+    },
+    {
+      "longitude": 106.659671,
+      "latitude": 26.452022
+    },
+    {
+      "longitude": 106.659702,
+      "latitude": 26.451909
+    },
+    {
+      "longitude": 106.659755,
+      "latitude": 26.451706
+    },
+    {
+      "longitude": 106.659805,
+      "latitude": 26.451538
+    },
+    {
+      "longitude": 106.659782,
+      "latitude": 26.451413
+    },
+    {
+      "longitude": 106.659735,
+      "latitude": 26.451338
+    },
+    {
+      "longitude": 106.659646872243,
+      "latitude": 26.451251259238074
+    },
+    {
+      "longitude": 106.65946050020943,
+      "latitude": 26.451204908836818
+    },
+    {
+      "longitude": 106.659296,
+      "latitude": 26.451231
+    }
+  ],
+  "coordinate_correction": null
+}

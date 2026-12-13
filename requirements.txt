@@ -1,0 +1,7 @@
+flask
+garmin-fit-sdk
+pytest
+# Keep 直传（可选功能：生成结果直接写入 Keep 账号）
+requests
+pycryptodome
+fitdecode

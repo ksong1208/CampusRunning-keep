@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 语法编译检查
+        run: python -m compileall -q src web main.py app.py desktop.py
+
+      - name: 模块导入检查（含 Keep 直传通道）
+        run: python -c "import src.uploaders.keep.service as s; import src.uploaders.keep.geo_encrypt; print('uploader ok:', s.headers_path())"
+
+      - name: 生成冒烟（single 模式，2 km FIT）
+        run: python main.py single --date 2026-01-01 --distance 2.0 --output-dir ci-out --format fit
+
+      - name: 校验 FIT 产物
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f ci-out/2026-01-01_2.0km.fit
+          python - <<'PY'
+          import pathlib
+          data = pathlib.Path("ci-out/2026-01-01_2.0km.fit").read_bytes()
+          assert len(data) > 1000, f"文件过小：{len(data)} 字节"
+          assert data[8:12] == b".FIT", f"FIT 文件头异常：{data[8:12]!r}"
+          print(f"FIT ok: {len(data)} 字节")
+          PY
+
+      - name: Web 路由冒烟
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from web.routes import create_app
+          client = create_app().test_client()
+          for path in ("/", "/api/defaults", "/api/tracks", "/api/keep/status"):
+              resp = client.get(path)
+              assert resp.status_code == 200, f"{path} -> {resp.status_code}"
+              print(f"{path} -> 200")
+          PY
