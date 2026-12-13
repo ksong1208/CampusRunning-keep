@@ -14,6 +14,9 @@ jobs:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    env:
+      # Windows runner 默认 stdout 为 cp1252，中文断言信息会抛 UnicodeEncodeError
+      PYTHONIOENCODING: utf-8
     strategy:
       fail-fast: false
       matrix:
@@ -21,9 +24,9 @@ jobs:
         python-version: ["3.11", "3.13"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -41,27 +44,5 @@ jobs:
       - name: 生成冒烟（single 模式，2 km FIT）
         run: python main.py single --date 2026-01-01 --distance 2.0 --output-dir ci-out --format fit
 
-      - name: 校验 FIT 产物
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f ci-out/2026-01-01_2.0km.fit
-          python - <<'PY'
-          import pathlib
-          data = pathlib.Path("ci-out/2026-01-01_2.0km.fit").read_bytes()
-          assert len(data) > 1000, f"文件过小：{len(data)} 字节"
-          assert data[8:12] == b".FIT", f"FIT 文件头异常：{data[8:12]!r}"
-          print(f"FIT ok: {len(data)} 字节")
-          PY
-
-      - name: Web 路由冒烟
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          from web.routes import create_app
-          client = create_app().test_client()
-          for path in ("/", "/api/defaults", "/api/tracks", "/api/keep/status"):
-              resp = client.get(path)
-              assert resp.status_code == 200, f"{path} -> {resp.status_code}"
-              print(f"{path} -> 200")
-          PY
+      - name: 冒烟校验（FIT 产物 + Web 路由）
+        run: python scripts/ci_smoke.py
