@@ -4,6 +4,13 @@
 
 ## [未发布]
 
+### 变更
+
+- 仓库更名为 `CampusRunning-keep`（原 `CampusRunning`），旧地址由 GitHub 自动重定向。
+- 新增 [DISCLAIMER.md](DISCLAIMER.md)：项目性质与关联声明、逆向工程方法与内容边界、使用限制、账号风险、凭据与隐私、无担保与责任限制、分法域合规提示、未成年人条款、权利主张与下架流程、与 MIT 许可的关系。
+- README 顶部改用警示块呈现免责要点，并链接完整条款。
+- 新增 Contributors 板块，致谢维护者、DeepSeek（AI 协作）与上游作者 YuShen。
+
 ## [4.0.1] - 2026-12-13
 
 衍生版首个开源版本。生成能力沿用上游 [EmberCollective/CampusRunning](https://github.com/EmberCollective/CampusRunning)（MIT © YuShen），新增 Keep 直传通道并修正若干数值与界面问题。

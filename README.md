@@ -7,23 +7,28 @@
   </p>
 </div>
 
-> **免责声明**
+> [!WARNING]
+> **本项目涉及对第三方客户端通信协议的逆向分析，仅供学习与个人技术研究使用。**
 >
-> 本项目**仅供学习与个人技术研究使用**。请在有权操作的设备、账号与环境中使用，并遵守适用法律法规、所在学校规定及平台服务条款。
+> 请仅在**你本人拥有或获明确授权**的设备与账号上使用，并遵守所在地法律、所在学校/单位规定及平台服务条款。将生成数据提交至真实账号获取学分、奖金、资格或其他利益，可能构成违纪甚至违法，由此产生的全部后果由使用者自行承担。
 >
-> 使用者自行承担因违法、违规或未经授权使用本项目而产生的全部责任。在适用法律允许的范围内，本项目按现状提供，担保与责任限制见 [MIT 许可证](LICENSE)。
+> 本项目与 Keep（北京卡路里信息技术有限公司）、Garmin 等权利人**无任何关联，未获授权、未获背书**；仓库不包含对方客户端安装包、反编译源码或私有资源。
+>
+> 完整条款见 **[DISCLAIMER.md](DISCLAIMER.md)**（性质说明 · 逆向工程说明 · 使用限制 · 凭据与隐私 · 无担保与责任限制 · 合规提示 · 权利主张与下架 · 与 MIT 许可的关系）。本项目按「现状」提供，担保与责任限制同时受 [MIT 许可证](LICENSE) 约束。
 
 ## 关于本仓库
 
-这是 [EmberCollective/CampusRunning](https://github.com/EmberCollective/CampusRunning)（作者 **YuShen**）的衍生版本，遵循上游的 **MIT** 协议开源。
+这是 [EmberCollective/CampusRunning](https://github.com/EmberCollective/CampusRunning)（作者 **YuShen**）的衍生版本，仓库名为 **CampusRunning-keep**，遵循上游的 **MIT** 协议开源。
 
 上游解决的是「**生成一份看起来真实的运动数据文件**」；本仓库在上游基础上补齐了另一半——**把生成结果直接写进 Keep 账号**，省掉「导出文件 → 手动导入」那一步，并修正了几处影响成品真实感的细节（累计爬升、步幅、海拔剖面、周末里程分配）。
 
 | 项目 | 说明 |
 |------|------|
 | 上游 | [EmberCollective/CampusRunning](https://github.com/EmberCollective/CampusRunning)，MIT © YuShen |
-| 本仓库 | 生成能力沿用上游，新增 Keep 直传通道与若干数值修正 |
+| 本仓库 | `CampusRunning-keep`：生成能力沿用上游，新增 Keep 直传通道与若干数值修正 |
 | 许可 | MIT，双版权声明，详见 [LICENSE](LICENSE) |
+| 免责声明 | 涉及逆向分析，使用前请阅读 [DISCLAIMER.md](DISCLAIMER.md) |
+| 贡献者 | 见 [Contributors](#contributors) |
 
 ## 相对上游的改动
 
@@ -72,7 +77,7 @@ CLI 与 Web 双入口，生成结果一致。Web 端为统一工作台：生成�
 
 ### 桌面版（推荐 · 即开即用）
 
-**无需 Python 环境**：从本仓库 [Releases](https://github.com/wayhomeGG/CampusRunning/releases) 下载 `CampusRunning-<版本>-win-x64.zip`，解压后运行 `CampusRunningGen.exe`。
+**无需 Python 环境**：从本仓库 [Releases](https://github.com/wayhomeGG/CampusRunning-keep/releases) 下载 `CampusRunning-<版本>-win-x64.zip`，解压后运行 `CampusRunningGen.exe`。
 
 - 压缩包内已含 `platform-tools/`（adb）与 MSVC 运行库，可直接使用直传功能
 - 系统要求：Windows 10 / 11 x64；WebView2 运行时（Win11 自带，Win10 若缺失会用默认浏览器承载界面）
@@ -267,11 +272,47 @@ python make_release.py
 - `config/keep/real_headers.json` 内含 Keep 登录 JWT，等同账号凭据，**已在 `.gitignore` 中排除**。如果 fork 后要提交代码，请先确认该文件未被跟踪。
 - 使用本项目意味着生成的运动数据会写入你的真实 Keep 账号，请自行评估风险。
 
+## Contributors
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="180">
+      <a href="https://github.com/wayhomeGG">
+        <img src="https://avatars.githubusercontent.com/u/156513186?v=4" width="76" height="76" alt="wayhomeGG">
+      </a><br>
+      <sub><b>wayhomeGG</b></sub><br>
+      <sub>维护者</sub><br>
+      <sub>Keep 直传通道 · 数值与界面修复</sub>
+    </td>
+    <td align="center" valign="top" width="180">
+      <a href="https://github.com/deepseek-ai">
+        <img src="https://avatars.githubusercontent.com/u/148330874?v=4" width="76" height="76" alt="DeepSeek">
+      </a><br>
+      <sub><b>DeepSeek</b></sub><br>
+      <sub>AI 协作</sub><br>
+      <sub>协议分析 · 代码实现 · 文档撰写</sub>
+    </td>
+    <td align="center" valign="top" width="180">
+      <a href="https://github.com/EmberCollective/CampusRunning">
+        <img src="https://avatars.githubusercontent.com/u/324559848?v=4" width="76" height="76" alt="EmberCollective">
+      </a><br>
+      <sub><b>YuShen</b></sub><br>
+      <sub>上游作者</sub><br>
+      <sub>轨迹生成 · 配速模型 · Web 工作台</sub>
+    </td>
+  </tr>
+</table>
+
+> 说明：GitHub 侧边栏的 Contributors 榜单由提交记录自动生成，只统计 commit 作者，无法人工添加。上表是本仓库的人工致谢名单，DeepSeek 以「AI 协作」身份参与协议分析、代码实现与文档撰写，未持有 commit 署名。
+
 ## 许可与致谢
 
 本项目采用 [MIT 许可证](LICENSE)：
 
 - 生成能力、轨迹模型与 Web 工作台来自 [EmberCollective/CampusRunning](https://github.com/EmberCollective/CampusRunning)，MIT © 2025-2026 YuShen
-- Keep 直传通道、海拔剖面、步频步幅修正与界面修复由本仓库作者（wayhomeGG）完成，MIT © 2026 wayhomeGG
+- Keep 直传通道、海拔剖面、步频步幅修正与界面修复由本仓库维护者（wayhomeGG）完成，MIT © 2026 wayhomeGG
+- 协议研究与实现过程由 DeepSeek 提供 AI 协作支持
+
+> 免责声明不修改、不限制 MIT 许可证授予的权利；两者如有冲突，以许可证条款为准（法律强制性规定除外）。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
 若这个项目替你省下了一次早起打卡，欢迎点亮 Star；Issue 与 PR 一律欢迎。
