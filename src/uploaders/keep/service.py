@@ -72,6 +72,38 @@ def grab_headers(serial: Optional[str] = None, save: bool = True) -> dict:
     return h
 
 
+def login_password(mobile: str, password: str) -> dict:
+    """返回本次操作的已验证请求头，绝不写入 real_headers.json。"""
+    if not isinstance(mobile, str) or len(mobile) != 11 or not mobile.isascii() or not mobile.isdigit():
+        raise KeepUploadError("请输入 11 位国内手机号。")
+    if not isinstance(password, str) or not 1 <= len(password) <= 1024:
+        raise KeepUploadError("请输入有效的 Keep 密码。")
+    try:
+        result = KeepClient.login_form(mobile, password)
+    except Exception:
+        # 不回传网络异常、响应正文或请求参数。
+        raise KeepUploadError("无法连接 Keep 或响应异常，请稍后重试。") from None
+    if (not isinstance(result, dict) or result.get("ok") is not True
+            or result.get("errorCode") not in (None, 0, "0")):
+        raise KeepUploadError("Keep 登录失败，请检查账号密码。如需验证，请在官方客户端完成。")
+    data = result.get("data")
+    if not isinstance(data, dict):
+        raise KeepUploadError("登录响应缺少账号信息。")
+    user = data.get("user") if isinstance(data.get("user"), dict) else {}
+    uid = data.get("userId") or user.get("id") or user.get("userId") or data.get("id")
+    token = data.get("token") or data.get("accessToken")
+    if (not isinstance(token, str) or not 1 <= len(token) <= 8192
+            or not all("!" <= c <= "~" for c in token)
+            or type(uid) not in (str, int) or not 1 <= len(str(uid)) <= 128
+            or not all("!" <= c <= "~" for c in str(uid))):
+        raise KeepUploadError("Keep 返回的登录信息不完整或无效。")
+    headers = {"Authorization": f"Bearer {token}", "x-user-id": str(uid), "x-is-guest": "N"}
+    ok, _ = verify(headers)
+    if not ok:
+        raise KeepUploadError("未能验证新登录的 Keep 账号，请稍后重试。")
+    return headers
+
+
 def verify(headers: Optional[dict] = None) -> tuple[bool, str]:
     """校验登录态是否可用，返回 (ok, 说明)"""
     h = headers or load_headers()
@@ -82,8 +114,12 @@ def verify(headers: Optional[dict] = None) -> tuple[bool, str]:
         data = client.request("GET", "/pd/v3/stats/detail?dateUnit=all&type=running&lastDate=0")
     except Exception as e:  # 网络/证书异常
         return False, f"请求失败：{str(e)[:80]}"
-    if data.get("ok"):
-        n = len((data.get("data") or {}).get("records") or [])
+    if not isinstance(data, dict):
+        return False, "登录态校验响应异常"
+    if data.get("ok") is True and data.get("errorCode") in (None, 0, "0"):
+        detail = data.get("data")
+        records = detail.get("records") if isinstance(detail, dict) else None
+        n = len(records) if isinstance(records, list) else 0
         return True, f"登录态有效，能看到 {n} 天记录"
     return False, f"{data.get('errorCode')} {data.get('text')}"
 
@@ -219,7 +255,7 @@ def upload_files(paths: list[str], headers: Optional[dict] = None, *,
 
     h = headers or load_headers()
     if not h:
-        raise KeepUploadError("还没有登录态：先点「读取登录态」或粘贴 token")
+        raise KeepUploadError("请先登录 Keep 或读取已有登录态")
 
     client = KeepClient(headers=h)
     batch = UploadBatch()

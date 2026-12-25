@@ -288,7 +288,24 @@ def upload_to_keep(args):
     print("上传到 Keep")
     print("=" * 60)
 
-    if getattr(args, 'grab_auth', False):
+    headers = None
+    if getattr(args, 'login', False):
+        import warnings
+        from getpass import GetPassWarning, getpass
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", GetPassWarning)
+                headers = keep.login_password(input("Keep 手机号：").strip(), getpass("Keep 密码："))
+        except GetPassWarning:
+            print("[×] 当前终端无法隐藏密码，请在交互终端运行。")
+            return 1
+        except (EOFError, KeyboardInterrupt):
+            print("已取消登录。")
+            return 130
+        except keep.KeepUploadError as e:
+            print(f"[×] {e}")
+            return 1
+    elif getattr(args, 'grab_auth', False):
         print("[*] 从模拟器直读登录态 …")
         try:
             headers = keep.grab_headers(serial=getattr(args, 'serial', None))
@@ -297,12 +314,12 @@ def upload_to_keep(args):
             return
         print(f"[√] 已写入 {keep.headers_path()}")
 
-    ok, msg = keep.verify()
+    ok, msg = (True, "本次登录已验证") if getattr(args, 'login', False) else keep.verify(headers)
     print(f"[{'√' if ok else '×'}] 登录态：{msg}")
     if getattr(args, 'check', False):
         return
     if not ok:
-        print("    先跑：python main.py upload --grab-auth")
+        print("    可用 python main.py upload --login --check 检查账号")
         return
 
     paths = list(getattr(args, 'files', None) or [])
@@ -316,7 +333,7 @@ def upload_to_keep(args):
         return
 
     batch = keep.upload_files(
-        paths,
+        paths, headers=headers,
         weight_kg=getattr(args, 'weight', 65.0),
         with_map=not getattr(args, 'no_map', False),
         dedupe=not getattr(args, 'no_dedupe', False),
@@ -403,7 +420,9 @@ def main():
     upload_parser = subparsers.add_parser('upload', help='把生成的文件直接上传到 Keep 账号')
     upload_parser.add_argument('--files', nargs='+', help='指定文件（.fit/.tcx/.gpx），或用 --dir')
     upload_parser.add_argument('--dir', help='目录：上传里面所有轨迹文件')
-    upload_parser.add_argument('--grab-auth', action='store_true', help='先从模拟器直读登录态（需要 root）')
+    auth_mode = upload_parser.add_mutually_exclusive_group()
+    auth_mode.add_argument('--login', action='store_true', help='交互输入手机号和密码，仅本次命令使用')
+    auth_mode.add_argument('--grab-auth', action='store_true', help='先从模拟器直读登录态（需要 root）')
     upload_parser.add_argument('--serial', help='adb 设备序列号，如 127.0.0.1:16384')
     upload_parser.add_argument('--check', action='store_true', help='只校验登录态，不上传')
     upload_parser.add_argument('--no-map', action='store_true', help='不带地图轨迹')
@@ -446,7 +465,7 @@ def main():
     elif args.command == 'set-key':
         manage_amap_key(args)
     elif args.command == 'upload':
-        upload_to_keep(args)
+        raise SystemExit(upload_to_keep(args))
     else:
         parser.print_help()
 

@@ -41,6 +41,9 @@ jobs:
       - name: 模块导入检查（含 Keep 直传通道）
         run: python -c "import src.uploaders.keep.service as s; import src.uploaders.keep.geo_encrypt; print('uploader ok:', s.headers_path())"
 
+      - name: Keep 登录离线测试
+        run: python -m pytest -q tests/test_keep_login.py
+
       - name: 生成冒烟（single 模式，2 km FIT）
         run: python main.py single --date 2026-01-01 --distance 2.0 --output-dir ci-out --format fit
 

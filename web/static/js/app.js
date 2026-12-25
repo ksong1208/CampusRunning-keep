@@ -139,6 +139,7 @@ function renderResults() {
     $('result-summary').textContent = `${result.files.length} 条记录 · ${result.files.reduce((sum, r) => sum + r.distance_km, 0).toFixed(2)} km · ${generatedFormat === 'b5' ? 'B5 手表' : generatedFormat.toUpperCase()}`;
     $('result-count').textContent = `${result.files.length} 条`;
     $('result-next').firstChild.textContent = generatedFormat === 'b5' ? '载入手表' : '下载文件';
+    $('result-next').dataset.jobId = result.job_id || '';
     $('result-next').disabled = !result.files.length || resultsStale;
     $('result-table').closest('.table-scroll').scrollTop = 0;
 }

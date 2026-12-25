@@ -7,7 +7,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const state = { status: null, busy: false };
+  const state = { status: null, busy: false, login: null };
 
   function log(text, level) {
     const box = $('keep-log');
@@ -26,7 +26,75 @@
     el.className = 'keep-status' + (ok === true ? ' is-ok' : ok === false ? ' is-bad' : '');
   }
 
+  function controls(busy) {
+    state.busy = busy;
+    const form = $('keep-login-form');
+    if (form) {
+      form.hidden = !!state.login;
+      $('keep-logout').hidden = !state.login;
+      $('keep-logout').disabled = busy;
+      for (const field of form.elements) field.disabled = busy;
+    }
+    $('keep-auth').hidden = !!state.login;
+    $('keep-auth').disabled = busy;
+    const editing = form && ($('keep-mobile').value || $('keep-password').value);
+    $('keep-upload-confirm').disabled = busy || (!state.login && (!state.status?.authed || !!editing));
+  }
+
+  async function login(event) {
+    event.preventDefault();
+    if (state.busy || state.login) return;
+    state.status = null;
+    const body = JSON.stringify({ mobile: $('keep-mobile').value.trim(), password: $('keep-password').value });
+    $('keep-password').value = '';
+    controls(true);
+    setStatus('正在验证 Keep 账号…');
+    try {
+      const r = await fetch('/api/keep/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body, signal: AbortSignal.timeout(55000),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.login_id) {
+        setStatus(d.error || '登录失败，请重试。', false);
+        return;
+      }
+      state.login = d;
+      $('keep-mobile').value = '';
+      setStatus('已登录 · ' + d.account, true);
+    } catch {
+      setStatus('登录请求未完成，请稍后重试。', false);
+    } finally {
+      controls(false);
+    }
+  }
+
+  async function logout() {
+    if (state.busy || !state.login) return;
+    controls(true);
+    try {
+      const r = await fetch('/api/keep/logout', {
+        method: 'POST', body: '{}', signal: AbortSignal.timeout(8000),
+        headers: { 'Content-Type': 'application/json', 'X-Keep-Session': state.login.login_id },
+      });
+      if (!r.ok) throw new Error();
+      state.login = null;
+      setStatus('已退出本次登录');
+    } catch {
+      setStatus('退出失败，请重试。', false);
+    } finally {
+      controls(false);
+    }
+  }
+
   async function refreshStatus() {
+    if (state.busy) return;
+    if (state.login) {
+      setStatus('已登录 · ' + state.login.account, true);
+      return;
+    }
+    state.status = null;
+    controls(true);
     try {
       const r = await fetch('/api/keep/status', { signal: AbortSignal.timeout(8000) });
       const d = await r.json();
@@ -34,17 +102,20 @@
       if (d.authed) {
         setStatus(`已配置登录态${d.user ? ' · ' + d.user : ''}${d.expires ? ' · 到期 ' + d.expires : ''}`, true);
       } else {
-        setStatus('未配置登录态：点「读取登录态」，或手动粘贴 Authorization', null);
+        setStatus($('keep-login-form') ? '请登录 Keep 或读取已有登录态' : '未配置登录态');
       }
     } catch (e) {
-      setStatus('读取登录态状态失败：' + e.message, false);
+      setStatus('读取登录态失败：' + e.message, false);
+    } finally {
+      controls(false);
     }
   }
 
   async function grabAuth() {
     if (state.busy) return;
-    state.busy = true;
-    $('keep-auth').disabled = true;
+    state.status = null;
+    $('keep-login-form')?.reset();
+    controls(true);
     setStatus('正在从模拟器读取登录态…', null);
     try {
       const r = await fetch('/api/keep/auth', {
@@ -55,6 +126,7 @@
       });
       const d = await r.json();
       if (d.ok) {
+        state.status = d;
         setStatus(`登录态有效${d.user ? ' · ' + d.user : ''}${d.expires ? ' · 到期 ' + d.expires : ''}`, true);
         log('登录态已读取 ✓ ' + (d.message || ''), 'ok');
       } else {
@@ -65,26 +137,32 @@
     } catch (e) {
       setStatus('读取异常：' + e.message, false);
     } finally {
-      state.busy = false;
-      $('keep-auth').disabled = false;
+      controls(false);
     }
   }
 
   async function upload() {
     if (state.busy) return;
-    const btn = $('keep-upload-confirm');
-    state.busy = true;
-    btn.disabled = true;
+    if ($('keep-upload-confirm').disabled) return;
+    const jobId = $('result-next').dataset.jobId;
+    if (!jobId || $('result-next').disabled) {
+      setStatus('当前结果已失效，请重新生成。', false);
+      return;
+    }
+    controls(true);
     $('keep-log').textContent = '';
     log('开始上传…', 'muted');
     try {
       const r = await fetch('/api/keep/upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ with_map: $('keep-with-map').checked, dedupe: true }),
+        headers: { 'Content-Type': 'application/json',
+          ...(state.login ? { 'X-Keep-Session': state.login.login_id } : {}) },
+        body: JSON.stringify({ with_map: $('keep-with-map').checked, dedupe: true,
+          job_id: jobId, password_login: !!state.login }),
         signal: AbortSignal.timeout(600000),
       });
       const d = await r.json();
+      if (r.status === 401) state.login = null;
       (d.logs || []).forEach((item) => log(item.message, item.level === 'success' ? 'ok'
         : item.level === 'error' ? 'bad' : item.level === 'muted' ? 'muted' : null));
       if (d.error) {
@@ -99,8 +177,7 @@
     } catch (e) {
       log('上传异常：' + e.message, 'bad');
     } finally {
-      state.busy = false;
-      btn.disabled = false;
+      controls(false);
     }
   }
 
@@ -134,6 +211,13 @@
     if (!entry) return;
 
     entry.addEventListener('click', openDialog);
+    $('keep-login-form')?.addEventListener('submit', login);
+    $('keep-login-form')?.addEventListener('input', () => controls(state.busy));
+    $('keep-logout')?.addEventListener('click', logout);
+    $('keep-upload-dialog').addEventListener('close', () => {
+      $('keep-login-form')?.reset();
+      controls(state.busy);
+    });
     $('keep-auth').addEventListener('click', grabAuth);
     $('keep-upload-confirm').addEventListener('click', upload);
 

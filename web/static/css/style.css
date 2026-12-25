@@ -28,3 +28,11 @@
 .keep-log-line.is-ok{color:#4ade80}
 .keep-log-line.is-bad{color:#f87171}
 .keep-log-line.is-muted{color:#94a3b8}
+.keep-status{overflow-wrap:anywhere;min-width:0}
+.keep-login{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;
+  padding:14px;margin:12px 0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.keep-login label{min-width:0}
+.keep-login .btn{min-height:34px}
+.keep-login .hint{grid-column:1/-1;margin:0}
+#keep-log:empty{display:none}
+@media(max-width:520px){.keep-login{grid-template-columns:minmax(0,1fr)}}

@@ -55,7 +55,8 @@ def main():
     print("=" * 50)
 
     # use_reloader=False 防止多次生成后因文件句柄/内存累积导致进程崩溃
-    app.run(debug=True, host=host, port=port, use_reloader=False)
+    # 登录请求及内存会话不得出现在交互式调试器中。
+    app.run(debug=False, host=host, port=port, use_reloader=False)
 
 
 if __name__ == "__main__":

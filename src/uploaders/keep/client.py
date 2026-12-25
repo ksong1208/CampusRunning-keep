@@ -165,7 +165,8 @@ class KeepClient:
         self.real = self._normalize(headers) if headers else self._load_real_headers()
         if self.real:
             actor = self.real.get("Authorization") or self.real.get("authorization", "")
-            if actor.lower().startswith("bearer ") and not self.token:
+            # Explicit account headers take precedence over an ambient KEEP_TOKEN.
+            if actor.lower().startswith("bearer ") and not token and (headers is not None or not self.token):
                 self.token = actor.split(" ", 1)[1].strip()
             self.user_id = self.real.get("x-user-id")
             self.device_id = self.real.get("x-device-id", device_id)
@@ -264,6 +265,20 @@ class KeepClient:
         }
         return self._after_login(self.request("POST", "/account/v3/login/sms",
                                               payload, auth=False, encrypt_body=True))
+
+    @staticmethod
+    def login_form(mobile: str, password: str) -> dict:
+        """独立的手机号表单登录，不加载已有账号、设备配置或代理凭据。"""
+        with requests.Session() as session:
+            session.trust_env = False
+            response = session.post(
+                BASE_URL + "/v1.1/users/login",
+                data={"mobile": mobile, "password": password},
+                timeout=(5, 20), allow_redirects=False,
+            )
+            if response.status_code != 200:
+                return {}
+            return response.json()
 
     def login_password(self, mobile: str, password: str, country_code: str = "86") -> Dict[str, Any]:
         """POST /account/v4/login/password —— 账号密码登录"""

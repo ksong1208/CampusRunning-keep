@@ -132,7 +132,11 @@ python main.py --list-templates
 
 生成结果除了下载后再导入，还可以直接写进 Keep 账号。走 Keep 自己的 `POST /pd/v5/sportlog`，记录显示为 **App 自动生成**，带地图、配速、步频与累计爬升。
 
-### 前置条件
+### 登录方式
+
+本机工作台或命令行可选择国内手机号和密码登录，无需模拟器。请仅在自己信任的电脑上使用。密码由本机程序通过 HTTPS 提交给 Keep，程序不会将手机号、密码或本次登录凭据写入配置文件。若 Keep 要求额外验证，请在官方客户端完成。
+
+原有的读取登录态方式仍可使用，仅此方式需要以下环境。
 
 - 一台已 root 的 Android 模拟器（实测 MuMu 模拟器 + ROOT + ADB 调试），或实体设备 + root
 - Keep App 已在该设备登录
@@ -141,13 +145,16 @@ python main.py --list-templates
 ### 界面
 
 1. 生成完成后，结果预览右上角点「上传到 Keep」
-2. 弹窗内点「一键获取登录态」——程序通过 adb 直读 Keep 私有目录中的长效 JWT（约 5 秒），不装证书、不设代理
-3. 显示 ✓、账号与到期日后，点「开始上传」
+2. 在桌面应用或本机浏览器（如 `http://127.0.0.1:5000`）输入手机号和密码，点击「登录」。也可继续使用「读取登录态」。局域网页面不提供密码入口。
+3. 核对显示的账号，再点「开始上传」。密码登录只供当前页面使用，有效期 15 分钟，可随时点击「退出本次登录」。刷新页面后需重新登录，不影响原有配置文件。
 4. 弹窗内逐条打印结果，重复日期自动跳过
 
 ### 命令行
 
 ```bash
+# 交互输入手机号和密码，仅验证账号。本次登录不会保存。
+python main.py upload --login --check
+
 # 从模拟器直读登录态并校验
 python main.py upload --grab-auth --check
 
@@ -164,6 +171,7 @@ python main.py upload --files output/a.fit output/b.fit --no-map --no-dedupe
 |------|------|
 | `--files a.fit b.fit` | 指定要上传的文件 |
 | `--dir DIR` | 上传目录下所有轨迹文件 |
+| `--login` | 交互输入手机号和密码，仅当前命令使用；与 `--grab-auth` 互斥 |
 | `--grab-auth` | 从模拟器直读登录态，写入 `config/keep/real_headers.json` |
 | `--serial SERIAL` | 多设备时指定 adb 序列号 |
 | `--check` | 只校验登录态是否有效，不上传 |
@@ -263,12 +271,12 @@ python make_release.py
 |------|------|
 | 桌面版 exe | Windows 10 / 11 x64，WebView2 运行时（缺失则降级为默认浏览器） |
 | 源码运行 | Python 3.10+，Flask、garmin-fit-sdk |
-| Keep 直传 | adb + 已 root 的模拟器或设备，Keep 已登录 |
+| Keep 直传 | 本机手机号密码登录，或沿用已配置的登录态 |
 | 打包 | PyInstaller（onedir），可选 Inno Setup |
 
 ## 数据与隐私
 
-- 你生成的轨迹、登录态、上传记录全部保存在本地，本项目不上传任何数据到第三方服务器。
+- 轨迹生成在本地完成。使用 Keep 登录和上传时，本机程序会将登录请求和选定的运动记录发送给 Keep。
 - `config/keep/real_headers.json` 内含 Keep 登录 JWT，等同账号凭据，**已在 `.gitignore` 中排除**。如果 fork 后要提交代码，请先确认该文件未被跟踪。
 - 使用本项目意味着生成的运动数据会写入你的真实 Keep 账号，请自行评估风险。
 

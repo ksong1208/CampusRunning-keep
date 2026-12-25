@@ -18,6 +18,7 @@ from typing import Optional
 
 from flask import Flask, render_template, request, jsonify, send_file, abort, after_this_request, current_app
 
+from web.keep_login import KeepLogins, local_page, local_post
 from src import __version__, paths
 from src.config_manager import ConfigManager
 from src.template_manager import TemplateManager
@@ -99,6 +100,7 @@ def create_app(*, exporters=None) -> Flask:
         template_folder=template_folder,
         static_folder=static_folder,
     )
+    app.extensions["keep_logins"] = KeepLogins()
     app.config["GENERATION_EXPORTERS"] = dict(exporters or {})
 
     _config_manager = ConfigManager(paths.get_config_dir())
@@ -153,6 +155,8 @@ def create_app(*, exporters=None) -> Flask:
 
     # Keep 直传（生成结果直接写入 Keep 账号）
     app.add_url_rule("/api/keep/status", "keep_status", keep_status, methods=["GET"])
+    app.add_url_rule("/api/keep/login", "keep_login", keep_login, methods=["POST"])
+    app.add_url_rule("/api/keep/logout", "keep_logout", keep_logout, methods=["POST"])
     app.add_url_rule("/api/keep/auth", "keep_auth", keep_auth, methods=["POST"])
     app.add_url_rule("/api/keep/upload", "keep_upload", keep_upload, methods=["POST"])
 
@@ -161,7 +165,7 @@ def create_app(*, exporters=None) -> Flask:
 
 def index():
     """渲染主页面"""
-    return render_template("index.html")
+    return render_template("index.html", keep_local=local_page())
 
 
 def get_version():
@@ -716,6 +720,39 @@ def keep_status():
         return jsonify({"authed": False, "message": f"上传模块不可用：{e}"}), 200
 
 
+def keep_login():
+    """只接收来自本机工作台的同源 JSON 请求。"""
+    if not local_post():
+        return jsonify(error="请从本机工作台登录。"), 403
+    if (request.content_length or 0) > 16384:
+        return jsonify(error="登录请求过大。"), 413
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="登录参数无效。"), 400
+    try:
+        svc = _keep_service()
+    except ImportError:
+        return jsonify(error="缺少 Keep 模块依赖，请检查安装。"), 503
+    try:
+        headers = svc.login_password(data.get("mobile"), data.get("password"))
+    except svc.KeepUploadError as exc:
+        return jsonify(error=str(exc)), 400
+    except Exception:
+        return jsonify(error="登录暂时不可用，请稍后重试。"), 502
+    handle = current_app.extensions["keep_logins"].add(headers)
+    phone = data["mobile"]
+    result = jsonify(login_id=handle, account=phone[:3] + "****" + phone[-4:])
+    result.headers["Cache-Control"] = "no-store"
+    return result
+
+
+def keep_logout():
+    if not local_post():
+        return jsonify(error="请从本机工作台退出。"), 403
+    current_app.extensions["keep_logins"].discard(request.headers.get("X-Keep-Session", ""))
+    return jsonify(ok=True)
+
+
 def keep_auth():
     """从已 root 的设备直读登录态（adb，不走抓包）"""
     data = request.get_json(silent=True) or {}
@@ -736,10 +773,21 @@ def keep_upload():
     """把某个生成任务的文件批量上传到 Keep
 
     body: {"job_id": "...", "with_map": true, "dedupe": true, "delay": 0}
-    job_id 省略时取最近一次生成任务。
+    密码登录必须指定 job_id；兼容旧调用方省略时取最近一次生成任务。
     """
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify(error="上传参数无效。"), 400
+    headers = None
+    if data.get("password_login") or "X-Keep-Session" in request.headers:
+        if not local_post():
+            return jsonify(error="请从本机工作台操作。"), 403
+        headers = current_app.extensions["keep_logins"].get(request.headers.get("X-Keep-Session", ""))
+        if not headers:
+            return jsonify(error="临时登录已过期，请重新登录。"), 401
     job_id = data.get("job_id")
+    if headers is not None and (not isinstance(job_id, str) or not job_id):
+        return jsonify(error="请指定当前页面的生成任务。"), 400
     if not job_id:
         job_id = next(reversed(_generation_jobs), None)
         if not job_id:
@@ -764,7 +812,7 @@ def keep_upload():
 
     try:
         batch = svc.upload_files(
-            paths,
+            paths, headers=headers,
             with_map=bool(data.get("with_map", True)),
             dedupe=bool(data.get("dedupe", True)),
             delay=float(data.get("delay") or 0),

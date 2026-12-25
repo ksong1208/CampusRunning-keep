@@ -156,5 +156,25 @@
   <script src="/static/js/app.js"></script>
   <script src="/static/js/keep_upload.js"></script><script src="/static/js/track_editor.js"></script>
   {% if config.WATCH_ENABLED %}<script src="/static/js/watch.js"></script>{% endif %}
-<dialog class="modal" id="keep-upload-dialog" aria-labelledby="keep-upload-title"><button class="modal-close" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button><h2 id="keep-upload-title">上传到 Keep</h2><p class="note">把本次生成的文件直接写入 Keep 账号，记录会显示为 App 自动生成，带地图、配速、步频与爬升。同一天只保留一条，重复日期会被判为时间重叠。</p><div class="keep-auth-row"><p class="keep-status" id="keep-status">正在读取登录态…</p><button class="btn small" type="button" id="keep-auth">读取登录态</button></div><p class="hint">「读取登录态」通过 adb 从已 root 的模拟器直读（约 5 秒），不抓包、不装证书。失败时可把完整 Authorization 写进 config/keep/real_headers.json。</p><label class="keep-option"><input type="checkbox" id="keep-with-map" checked> 带地图轨迹（关闭后记录没有地图）</label><pre class="keep-log" id="keep-log" aria-live="polite"></pre><div class="modal-actions"><button class="btn" type="button" data-close-dialog>关闭</button><button class="btn primary" type="button" id="keep-upload-confirm">开始上传</button></div></dialog></body>
+<dialog class="modal" id="keep-upload-dialog" aria-labelledby="keep-upload-title"><button class="modal-close" data-close-dialog aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button><h2 id="keep-upload-title">上传到 Keep</h2><p class="note">把本次生成的文件直接写入 Keep 账号，记录会显示为 App 自动生成，带地图、配速、步频与爬升。同一天只保留一条，重复日期会被判为时间重叠。</p>
+  <div class="keep-auth-row">
+    <p class="keep-status" id="keep-status" role="status">正在读取登录态…</p>
+    <button class="btn small" type="button" id="keep-auth">读取登录态</button>
+    {% if keep_local %}<button class="btn small" type="button" id="keep-logout" hidden>退出本次登录</button>{% endif %}
+  </div>
+  {% if keep_local %}
+  <form id="keep-login-form" class="keep-login" method="post" action="/api/keep/login">
+    <label><span class="field-label">国内手机号</span>
+      <input class="field" id="keep-mobile" type="tel" inputmode="numeric" autocomplete="username"
+             placeholder="11 位手机号" maxlength="11" pattern="[0-9]{11}" required></label>
+    <label><span class="field-label">Keep 密码</span>
+      <input class="field" id="keep-password" type="password" autocomplete="current-password"
+             placeholder="输入密码" maxlength="1024" required></label>
+    <button class="btn primary" type="submit" id="keep-login">登录</button>
+    <p class="hint">仅本页使用，有效期 15 分钟。密码和登录凭据不会写入项目文件。</p>
+  </form>
+  {% else %}
+  <p class="hint">手机号登录仅在本机工作台提供。也可使用已配置的登录态。</p>
+  {% endif %}
+  <label class="keep-option"><input type="checkbox" id="keep-with-map" checked> 带地图轨迹（关闭后记录没有地图）</label><pre class="keep-log" id="keep-log" aria-live="polite"></pre><div class="modal-actions"><button class="btn" type="button" data-close-dialog>关闭</button><button class="btn primary" type="button" id="keep-upload-confirm" disabled>开始上传</button></div></dialog></body>
 </html>
